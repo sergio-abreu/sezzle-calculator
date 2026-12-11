@@ -2,6 +2,18 @@
 
 A calculator with a React UI and a Go API. The page sends one request per operation. The API does the arithmetic.
 
+## Coverage
+
+### Backend
+
+[![backend coverage](https://sergio-abreu.github.io/sezzle-calculator/badges/backend.svg)](https://github.com/sergio-abreu/sezzle-calculator/actions)
+
+### Frontend
+
+[![frontend coverage](https://sergio-abreu.github.io/sezzle-calculator/badges/frontend.svg)](https://github.com/sergio-abreu/sezzle-calculator/actions)
+
+Pushes to the default branch run both test suites and publish these badges with [coverage-badge](https://github.com/marketplace/actions/coverage-badge). The action writes `badges/coverage.svg` on the `gh-pages` branch; the workflow keeps a copy for each service. GitHub Pages must serve that branch from `/`. The badge percentage is the lowest of lines, statements, functions, and branches. For the backend, those four figures are the Go statement total. Local commands are in [Tests](#tests). Coverage files are generated locally and are not committed.
+
 Operations:
 
 | Method | Path | Rule |
