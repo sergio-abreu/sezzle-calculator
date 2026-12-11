@@ -1,0 +1,8 @@
+.git
+.gitignore
+coverage.out
+*.out
+*.exe
+*.test
+backend
+bin/

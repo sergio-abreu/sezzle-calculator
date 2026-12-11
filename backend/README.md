@@ -181,3 +181,9 @@ curl -s -X POST http://localhost:8080/api/v1/percent \
 ```json
 {"result":-30}
 ```
+
+## Docker
+
+[`Dockerfile`](Dockerfile) is a multi-stage build. It compiles a static Linux binary, runs it as a non-root user, and listens on port 8080. The image healthcheck calls `GET /health`.
+
+The root Compose file starts three replicas of this service and does not publish their ports. nginx in the frontend container is the published service at http://localhost:8080. See the [root README](../README.md).

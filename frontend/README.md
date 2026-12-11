@@ -122,3 +122,9 @@ Direct packages:
 - `@vitest/coverage-v8` — Vitest does not include a coverage provider, and `vitest run --coverage` needs this one
 
 No component library, CSS framework, or state library. Styling is plain CSS in `src/index.css`.
+
+## Docker
+
+[`Dockerfile`](Dockerfile) builds the Vite production bundle, then copies it into nginx. The image build leaves `VITE_API_BASE_URL` unset, so the bundle keeps relative URLs. nginx serves the static app and proxies `/api/` and `/health`.
+
+The root Compose file publishes this service at http://localhost:8080 and runs three backend replicas. nginx load-balances those replicas with its default round-robin upstream. See the [root README](../README.md).

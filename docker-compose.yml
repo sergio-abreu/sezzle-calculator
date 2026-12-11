@@ -1,0 +1,13 @@
+services:
+  backend:
+    build: ./backend
+    deploy:
+      replicas: 3
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
