@@ -6,9 +6,6 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -19,57 +16,18 @@ jobs:
         with:
           go-version-file: backend/go.mod
 
+      - name: Backend tests
+        working-directory: backend
+        run: go test ./...
+
       - uses: actions/setup-node@v4
         with:
           node-version: 25
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Backend coverage
-        run: |
-          set -euo pipefail
-          cd backend
-          go test ./... -coverprofile=coverage.out
-          pct=$(go tool cover -func=coverage.out | awk '/^total:/ { sub(/%$/, "", $NF); print $NF }')
-          test -n "$pct"
-          cd "$GITHUB_WORKSPACE"
-          PCT="$pct" python3 - << 'PY'
-          import json, os
-          pct = float(os.environ["PCT"])
-          metric = {"pct": pct}
-          os.makedirs("coverage", exist_ok=True)
-          with open("coverage/coverage-summary.json", "w", encoding="utf-8") as fh:
-              json.dump(
-                  {
-                      "total": {
-                          name: metric
-                          for name in ("lines", "statements", "functions", "branches")
-                      }
-                  },
-                  fh,
-              )
-          PY
-
-      - name: Backend coverage badge
-        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        uses: we-cli/coverage-badge-action@main
-
-      - name: Keep backend badge
-        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        run: bash .github/workflows/publish-badge.sh backend
-
-      - name: Frontend coverage
+      - name: Frontend tests
         working-directory: frontend
         run: |
           npm ci
-          npx vitest run --coverage
-          mkdir -p ../coverage
-          cp coverage/coverage-summary.json ../coverage/coverage-summary.json
-
-      - name: Frontend coverage badge
-        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        uses: we-cli/coverage-badge-action@main
-
-      - name: Keep frontend badge
-        if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-        run: bash .github/workflows/publish-badge.sh frontend
+          npm test
