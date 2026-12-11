@@ -1,0 +1,69 @@
+You are implementing the backend of calculator in the current git repository (branch main). The repository currently contains only a root README.md with the title "sezzle-calculator". Create the backend in a new backend/ directory. Do not implement the frontend, Docker, or docker-compose. Do not rewrite the root README. Do not commit or push.
+
+Goal: a Go REST API that performs the calculator operations below, with unit tests for the business rules, one end-to-end happy-path test per endpoint, and backend/README.md.
+
+Stack and layout:
+
+- Go 1.22 or newer.
+- HTTP layer uses github.com/gin-gonic/gin. Tests use github.com/stretchr/testify (assert and require). Use the standard library for JSON numbers, math, and the HTTP server underneath Gin.
+- Do not add other Go libraries unless Gin and Testify cannot do the job. CORS middleware is small enough to write in-process; do not add gin-contrib/cors for it. If you do add a module, list it in backend/README.md with the reason.
+- Go module path sezzle-calculator/backend when the repo has no remote. If a remote exists, use a module path of the form
+/backend that matches it.
+- Process listens on the PORT environment variable, default 8080. Build the http.Server in backend/main.go, using the Gin engine as the handler, and set ReadHeaderTimeout.
+- Layout:
+  - backend/main.go wires the Gin engine and starts the server
+  - backend/internal/calculator holds a Calculator struct and its methods. No HTTP types in this package. Do not implement the operations as package-level functions
+  - backend/internal/httpapi holds Gin handlers and a constructor that returns the configured *gin.Engine so tests can boot it
+  - backend/README.md
+
+Calculator API inside Go:
+
+- New() *Calculator
+- Methods: Add(a, b float64) (float64, error), Subtract, Multiply, Divide, Power, Percent, and Sqrt(a float64) (float64, error)
+- Handlers call these methods. They do not reimplement the arithmetic
+
+HTTP contract. Later frontend and Docker work will depend on this. Implement it exactly.
+
+GET /health returns 200 and {"status":"ok"}.
+
+Each operation has its own POST route and a JSON number body. Success is HTTP 200 and {"result":
+
+}. A failure the client can fix is HTTP 400 and {"error":"
+
+"}.
+
+Binary routes require a and b. Sqrt requires a and ignores b when b is present.
+
+- POST /api/v1/add — a + b
+- POST /api/v1/subtract — a - b
+- POST /api/v1/multiply — a * b
+- POST /api/v1/divide — a / b. When b is 0, return 400 and error "division by zero"
+- POST /api/v1/power — a raised to b, using math.Pow. Document that 0 raised to 0 is 1, matching math.Pow. When the result is NaN or Inf, return 400 and error "non-finite result"
+- POST /api/v1/sqrt — square root of a. When a is negative, return 400 and error "square root of negative number"
+- POST /api/v1/percent — b percent of a, defined as a * (b / 100). Example: a=200, b=15 returns 30
+
+Negative numbers are valid operands. Examples that must work: Add(-2, -3) = -5, Multiply(-4, -2) = 8, Divide(-8, 2) = -4, Power(-2, 3) = -8, Percent(-200, 15) = -30. Zero is a valid operand except as the divisor.
+
+Also return 400 for malformed JSON, a content type other than application/json, a missing a, a missing b on every route except sqrt, and any non-finite a, b, or result. Distinguish a missing b from a present 0.
+
+An unknown path returns 404 and a JSON error. A wrong method on a known path returns 405 and a JSON error. OPTIONS succeeds for CORS preflight.
+
+CORS: allow any origin, methods GET, POST, and OPTIONS, and the Content-Type header. The API stores nothing and uses no credentials. Record that as an explicit assumption in the backend README.
+
+Tests — this split is required:
+
+- Unit tests live beside the calculator and exercise only Calculator methods. Use table-driven tests and testify. Cover every method, including negative operands, zero, division by zero, square root of a negative number, a finite negative base raised to an integer power, a non-finite power result, and the percent formula. Do not put HTTP, Gin, or JSON in these tests.
+- End-to-end tests boot the real Gin engine (httptest.Server or equivalent) and issue one real HTTP request per route. One happy path is enough for each of the seven operation routes plus GET /health. Assert the status code and the JSON result with testify. Do not add edge-case cases to the end-to-end tests. Do not write separate handler unit tests.
+- go test ./... passes.
+- Document this coverage command and do not commit its output: go test ./... -coverprofile=coverage.out && go tool cover -func=coverage.out
+
+Repository hygiene:
+
+- Add a root .gitignore for Go binaries, coverage files (coverage.out, *.out), and OS or editor junk if those entries are missing.
+- Leave the root README.md unchanged.
+
+backend/README.md must include how to run the server, how to run tests, the coverage command, the Go libraries used and why, a curl example for health, one success curl per endpoint (include at least one negative operand), a division-by-zero curl, the percentage definition, the float64 precision limitation, and a short note that arithmetic lives on the Calculator struct and Gin is only the HTTP adapter.
+
+Out of scope: frontend, Docker, databases, authentication, calculation history, extra operations, and HTTP frameworks other than Gin.
+
+Definition of done: go test ./... passes, the server starts on port 8080, manual curls match the contract, and backend/README.md matches the implementation.
