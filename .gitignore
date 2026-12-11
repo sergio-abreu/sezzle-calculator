@@ -21,3 +21,13 @@ Thumbs.db
 .vscode/
 *.swp
 *~
+
+# Node
+node_modules/
+
+# Vite
+dist/
+.vite/
+
+# Frontend coverage
+coverage/
