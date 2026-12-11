@@ -1,0 +1,217 @@
+You are implementing the React frontend of a take-home calculator in the current git repository (branch main). The Go API already exists in backend/. Read backend/README.md and the Gin routes before writing UI code. If the implemented contract differs from the contract in this prompt, follow the code and record the difference in frontend/README.md.
+
+Create the app in a new frontend/ directory. Do not change calculator results, status codes, or JSON shapes. Do not add Docker. Do not rewrite the root README. You may append Node, Vite, and coverage entries to the root .gitignore. Do not commit or push.
+
+Goal: a React + TypeScript UI that calls the matching backend endpoint for every calculation, with unit tests and frontend/README.md.
+
+Stack:
+
+
+
+
+
+Vite, React, and TypeScript with strict enabled
+
+
+
+Vitest, React Testing Library, and @testing-library/user-event
+
+
+
+Plain CSS. No component library, no CSS framework, and no Redux or similar store
+
+
+
+Use the Node version already installed
+
+
+
+Libraries in use: react, react-dom, vite, typescript, vitest, @testing-library/react, @testing-library/user-event, jsdom. Add another frontend library only if this set cannot do the job, and document it in frontend/README.md with the reason
+
+API client:
+
+
+
+
+
+One module, for example frontend/src/api/calculate.ts, chooses the path and calls fetch. Components do not assemble JSON themselves.
+
+
+
+Base URL comes from VITE_API_BASE_URL. When that variable is unset, call relative URLs so the dev proxy and a later nginx proxy share one origin.
+
+
+
+Each operation is its own POST. Body is {"a": number, "b": number}. Sqrt sends {"a": number} only.
+
+
+
+
+
+POST /api/v1/add
+
+
+
+POST /api/v1/subtract
+
+
+
+POST /api/v1/multiply
+
+
+
+POST /api/v1/divide
+
+
+
+POST /api/v1/power
+
+
+
+POST /api/v1/sqrt
+
+
+
+POST /api/v1/percent
+
+
+
+There is no /api/v1/calculate route and the body has no operation field.
+
+
+
+Treat HTTP 200 {"result": number} as success. Surface the backend {"error": string} on HTTP 400.
+
+Operations, matching the backend:
+
+
+
+
+
+add, subtract, multiply, divide: binary
+
+
+
+power: binary, a raised to b
+
+
+
+sqrt: unary on the current value
+
+
+
+percent: binary, result = a * (b / 100), meaning b percent of a. Example: 15 then the percent operation against 200 displays 30. Label it so that meaning is obvious, for example "15% of 200"
+
+
+
+Negative numbers are valid. The user must be able to enter them and send them as negative JSON numbers
+
+Dev server:
+
+
+
+
+
+Vite on port 5173
+
+
+
+Proxy /api and /health to http://localhost:8080
+
+UI behavior:
+
+
+
+
+
+A calculator keypad that works with mouse and keyboard and stays usable at a narrow phone width (about 360px)
+
+
+
+A readout of the current entry and the last result
+
+
+
+Keys: digits, decimal point, backspace, clear, sign toggle (+/-), add, subtract, multiply, divide, power, square root, percent, equals
+
+
+
+The +/- key toggles the sign of the current entry, including starting a new entry as a negative number. It is not the subtract operator
+
+
+
+Binary flow: first number, operator, second number, equals. Equals sends one POST to that operator's endpoint and shows result. Either operand may be negative
+
+
+
+Square root sends POST /api/v1/sqrt with {"a": 
+
+} immediately and shows the result
+
+
+
+Show the backend error string for API failures, including division by zero and square root of a negative number
+
+
+
+Before calling the API, reject an empty entry, a second decimal point, and equals pressed before the second operand exists. Show a short message and do not call fetch. A lone minus sign is still empty
+
+
+
+Format the displayed result so binary floating-point noise is hidden (a fixed significant-digit cap is enough). Keep the raw API number as the value used in the next operation. Preserve a negative result so the next operation can use it
+
+
+
+Disable a second submit while a request is in flight
+
+
+
+Buttons need accessible names and a visible focus style
+
+
+
+Keep the component split small: display, keypad, and the API module
+
+Tests, with fetch mocked:
+
+
+
+
+
+The request path and body for a binary operation, for sqrt without b, and for percent
+
+
+
+A negative operand is sent as a negative JSON number (for example add of -2 and -3 calls POST /api/v1/add)
+
+
+
+A successful result rendered in the readout
+
+
+
+A backend error such as "division by zero" rendered in the UI
+
+
+
+Client-side validation that does not call fetch
+
+
+
+The sign toggle and clear
+
+
+
+npm test passes. Also ensure npm run build succeeds
+
+
+
+Document vitest run --coverage. Add coverage output to .gitignore and do not commit it
+
+frontend/README.md must include install, dev server, production build, the requirement that the backend is running for a live calculation, the fact that unit tests mock the network, VITE_API_BASE_URL, the Vite proxy, the per-operation paths, how to enter a negative number, keyboard use, the percentage definition, the libraries used, and the test and coverage commands.
+
+Verify in a browser against the running backend: a binary calculation, a calculation with a negative operand (for example -2 + -3 = -5), square root, percent (15% of 200 = 30), division by zero, and the layout at a narrow width. Fix issues you find before stopping.
+
+Out of scope: computing results in the browser, new endpoints, authentication, history persistence, themes, and extra operations.
+
+Definition of done: npm test and npm run build pass, the browser checks above work against the real API, and frontend/README.md matches the app.

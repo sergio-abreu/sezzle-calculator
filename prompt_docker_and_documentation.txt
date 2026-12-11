@@ -1,0 +1,172 @@
+You are packaging and documenting the existing calculator repository. The backend is in backend/ and the frontend is in frontend/. Read both READMEs and follow the API that is actually implemented. Do not change arithmetic, JSON shapes, status codes, or UI behavior, except for configuration needed so the containers share one origin and the API is load-balanced. Do not commit or push.
+
+Goal: run the stack with a root docker-compose.yml that starts three backend replicas, with nginx round-robin in front of them, and replace the placeholder root README.md with the document a reviewer will follow.
+
+Containers:
+
+
+
+
+
+backend/Dockerfile is a multi-stage build that produces a static Linux binary, runs as a non-root user, and listens on 8080. Add a healthcheck that calls GET /health.
+
+
+
+The compose service backend runs three replicas (deploy.replicas: 3). Docker Compose v2 honors that field without Swarm. If the installed Compose ignores it, the documented command must be docker compose up --build --scale backend=3, and that command must be the one that actually starts three backend containers. Do not publish backend ports on the host.
+
+
+
+frontend/Dockerfile is a multi-stage build: Vite production build, then nginx. The production bundle keeps using relative URLs, so do not set VITE_API_BASE_URL in the image build.
+
+
+
+frontend nginx is the only published service. Map host port 8080 to nginx. It serves the static app and proxies /api/ and /health to the backend replicas.
+
+
+
+Round-robin is required, and it is nginx's default upstream method. Do not set ip_hash, least_conn, or hash. At container start, resolve every A record of the Docker service name backend via the embedded DNS at 127.0.0.11 and write an upstream with one server 
+
+:8080 line per replica. Fail the frontend container startup when fewer than three addresses are found, so a silent single-IP upstream cannot pass. The frontend service waits until the backend healthcheck is healthy so all three replicas exist before that resolution runs.
+
+
+
+Log nginx upstream address ($upstream_addr) on proxied requests so distribution is visible.
+
+
+
+State in the root README that local dev also uses host port 8080 for the Go server, so the local backend and the Compose stack should not run at the same time.
+
+
+
+Add .dockerignore files so images skip node_modules, coverage output, git metadata, and local binaries.
+
+Root README.md must stand alone for a reviewer who does not read the chat. Include:
+
+
+
+
+
+What the project is (React UI, Go API, operations listed below)
+
+
+
+Prerequisites: Go, Node, and Docker
+
+
+
+How to run the backend and the frontend locally, including ports and the Vite proxy
+
+
+
+How to run unit tests and coverage for both layers, and that coverage files are generated locally and are not committed. State that backend unit tests cover Calculator methods and backend end-to-end tests cover one happy path per endpoint
+
+
+
+How to start the full stack so that three backend replicas are running, and which URL to open
+
+
+
+How round-robin is set up (three replicas, nginx upstream built from all backend A records, default round-robin)
+
+
+
+API reference: the seven POST routes and GET /health, request and response JSON, and curl examples for every endpoint plus a negative operand, division by zero, a negative square root, and invalid JSON. Say that curls against Docker use the published frontend port and the nginx proxy
+
+
+
+Design decisions and assumptions:
+
+
+
+
+
+Gin for HTTP and Testify for test assertions, with any extra module called out
+
+
+
+Arithmetic lives on a Calculator struct; handlers only decode JSON and call methods
+
+
+
+float64, including the precision limit and math.Pow's 0 raised to 0 equals 1
+
+
+
+percent means b percent of a, computed as a * (b / 100)
+
+
+
+sqrt is unary; power, percent, and the four basic operations are binary
+
+
+
+negative operands are valid; square root of a negative number is HTTP 400
+
+
+
+non-finite results are HTTP 400 errors
+
+
+
+the frontend validates the shape of input and renders API results; it does not implement the operations
+
+
+
+one endpoint per operation
+
+
+
+relative URLs, with the Vite proxy in local dev and nginx in Docker
+
+
+
+three backend replicas behind nginx round-robin, one published URL
+
+
+
+CORS allows any origin because the API is stateless and uses no credentials
+
+
+
+power, square root, and percent were listed as optional in the brief and are included
+
+
+
+libraries used in each layer and why
+
+
+
+A short map of backend/ and frontend/ that links to backend/README.md and frontend/README.md. Mention backend/main.go as the process entrypoint
+
+
+
+What was left out: persistence, authentication, and operations beyond the seven above
+
+Update backend/README.md and frontend/README.md only to mention the Docker files, the three replicas, and the published Compose URL. Keep each folder README focused on that layer.
+
+Verify before you finish:
+
+
+
+
+
+The documented Compose command serves the UI on http://localhost:8080 and shows three running backend containers
+
+
+
+One POST per operation through that host port returns the expected JSON result, including a negative operand
+
+
+
+GET /health through that host port returns {"status":"ok"}
+
+
+
+Several proxied requests produce more than one distinct $upstream_addr in the nginx logs
+
+
+
+go test ./... in backend still passes, and the frontend unit tests still pass
+If verification fails, fix packaging and proxy configuration. Leave generated coverage files untracked.
+
+Definition of done: a reviewer can clone the repo, follow only the root README, and run the tests, the local dev pair, and the Compose stack with three backends behind round-robin.
